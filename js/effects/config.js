@@ -926,6 +926,29 @@ Magi.effectConfig = [
       range('lines', 'Lines', 0, 100, 20),
       COLOR
     ]
+  },
+  {
+    id: 'beams',
+    name: 'Beams',
+    group: 'facade',
+    ready: true,
+    photoType: 'image/jpeg',
+    params: [
+      range('lights', 'Lights', 1, 8, 5),
+      range('rays', 'Rays', 1, 4, 2),
+      range('length', 'Length', 0, 100, 60),
+      range('sharpness', 'Sharpness', 0, 100, 75),
+      range('veil', 'Veil', 0, 100, 40),
+      range('prism', 'Prism', 0, 100, 50),
+      range('arcs', 'Arcs', 0, 100, 60),
+      range('drift', 'Drift', 0, 100, 40),
+      range('exposure', 'Exposure', 0, 100, 50),
+      range('saturation', 'Saturation', 0, 100, 15),
+      range('invert', 'Invert', 0, 2, 1),
+      range('bpm', 'BPM', 60, 180, 133),
+      { id: 'color', label: 'Color', min: 0, max: 100, step: 1, default: 0, track: 'hue' },
+      range('dim', 'Dim', 0, 100, 55)
+    ]
   }
 ];
 
@@ -1118,6 +1141,11 @@ Magi.effectGuides = {
     'How it works: a ball of fur, tens of thousands of short fine strands combed into locks. Each strand grows from a root inside a ball whose outline ripples (its radius is noise in polar coordinates) and points along a smooth 3D noise field, so neighbors point alike; Twist wraps them round the pole.',
     'Your hand is the pole: the ball sits at your palm. Close your hand for a small dense ball; open it and the ball swells and the fur flies. Roll your wrist to twist the fur round the pole. Pinch and drag to spin it. Two hands: the ball sits between them and grows as they move apart.',
     'Count: strands, in thousands. Size: the ball. Length: the strands. Turbulence: how wild and finely combed. Twist: how strongly rolling your wrist twists them. Speed: how fast it changes. Exposure, Glow. Color: 0 drifts through lilac, teal and white. Dim.'
+  ],
+  beams: [
+    'How it works: the brightest points in your picture throw long sheets of light, straight beams through each point like a star filter’s spikes and one wide arc, each a hairline core in a soft veil, split into red, green and blue fringes that widen away from the light, as through a prism. Where they cross they make stars. Point the camera at lamps, windows, reflections.',
+    'Invert: 0 off; 1 flashes the negative for a tenth of a second on every beat (BPM, 133 as in the reference); 2 crossfades positive to gray to negative over two bars.',
+    'Lights: how many bright points throw light. Rays: lines through each. Length: how far the light reaches. Sharpness: how thin the cores are. Veil: the soft glow around them. Prism: how far the colors split. Arcs. Drift: how fast the beams turn. Exposure. Saturation: the picture’s own color. Color: tint the light. Dim.'
   ],
   chroma: [
     'How it works: a glowing ball of particles, born throughout a ball and stirred by turbulence, its color drifting on its own (the same drift as Landmarks’ Color Shift), two colors at once with a white-hot middle when it is large. When it condenses it breaks into fine streaks.',
