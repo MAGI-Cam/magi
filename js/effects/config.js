@@ -74,12 +74,13 @@ Magi.effectConfig = [
   // JPEG (photoType); the rest keep PNG for exact edges.
   { id: 'normal', name: 'Normal', ready: true, params: [], photoType: 'image/jpeg' },
 
-  { id: 'bitmap', name: 'Bitmap', group: 'halftone', ready: true, params: halftoneParams() },
+  { id: 'bitmap', name: 'Bitmap', group: 'halftone', ready: true, pixelArt: true, params: halftoneParams() },
   {
     id: 'ascii',
     name: 'ASCII',
     group: 'halftone',
     ready: true,
+    pixelArt: true,
     // Tapping the active tile steps through these in order.
     modes: [
       { id: 'classic', name: 'Classic' },
@@ -95,6 +96,7 @@ Magi.effectConfig = [
     name: 'Binary',
     group: 'halftone',
     ready: true,
+    pixelArt: true,
     modes: [
       { id: 'vt323', name: 'VT323' },
       { id: 'silkscreen', name: 'Silkscreen' }
@@ -106,6 +108,7 @@ Magi.effectConfig = [
     name: 'XO',
     group: 'halftone',
     ready: true,
+    pixelArt: true,
     modes: [
       { id: 'bodoni', name: 'Bodoni' },
       { id: 'silkscreen', name: 'Silkscreen' }

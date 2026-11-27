@@ -224,10 +224,46 @@
 
   /* ---------- Rendering ---------- */
 
+  // GPU contexts: browsers keep only about 16 alive per page and drop the oldest past that, and
+  // phones drop them when the app is backgrounded. So the app notes which WebGL contexts each
+  // effect creates (those made while its renderer is being built or is drawing), releases them
+  // when you leave the effect (it is built afresh when you come back), and rebuilds an effect whose
+  // context was lost. Tracking models create theirs asynchronously, so they are never counted
+  // against an effect and stay shared.
+  var glOwner = null, glOwned = {}, glLost = {};
+  (function () {
+    var getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type) {
+      var c = getContext.apply(this, arguments);
+      if (c && glOwner && /webgl/.test(type) && !this.magiOwner) {
+        var id = glOwner;
+        this.magiOwner = id;
+        (glOwned[id] || (glOwned[id] = [])).push(c);
+        this.addEventListener('webglcontextlost', function () { if (!c.magiReleased) glLost[id] = true; });
+      }
+      return c;
+    };
+  })();
+
+  function releaseRenderer(id) {
+    (glOwned[id] || []).forEach(function (gl) {
+      gl.magiReleased = true;
+      var ext = gl.getExtension('WEBGL_lose_context');
+      if (ext) ext.loseContext();
+    });
+    delete glOwned[id];
+    delete glLost[id];
+    delete renderers[id];
+  }
+
   function activeRenderer() {
     var id = state.effectId;
     if (!id || !Magi.renderers[id]) return null;
-    if (!renderers[id]) renderers[id] = Magi.renderers[id]();
+    if (glLost[id]) releaseRenderer(id);
+    if (!renderers[id]) {
+      glOwner = id;
+      try { renderers[id] = Magi.renderers[id](); } finally { glOwner = null; }
+    }
     return renderers[id];
   }
 
@@ -299,7 +335,8 @@
 
     var said = null;
     if (renderer) {
-      renderer.render(frame, view, state.params[state.effectId]);
+      glOwner = state.effectId;
+      try { renderer.render(frame, view, state.params[state.effectId]); } finally { glOwner = null; }
     } else {
       if (view.width !== w || view.height !== h) { view.width = w; view.height = h; }
       frame.draw(ctx, w, h);
@@ -312,6 +349,9 @@
       hctx.clearRect(0, 0, hud.width, hud.height);
       hudShown = false;
     }
+
+    var fx = currentEffect(), pixel = !!(fx && fx.pixelArt);
+    if (pixel !== view.classList.contains('is-pixel')) view.classList.toggle('is-pixel', pixel);
 
     if (said !== hint.textContent) hint.textContent = said || '';
     hint.hidden = !said;
@@ -564,6 +604,8 @@
   }
 
   function selectEffect(id) {
+    // Leaving an effect that holds GPU contexts releases them (see releaseRenderer).
+    if (state.effectId && state.effectId !== id && glOwned[state.effectId]) releaseRenderer(state.effectId);
     state.effectId = id;
     hint.hidden = true;
     syncUploadMode();

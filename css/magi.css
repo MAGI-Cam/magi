@@ -72,11 +72,17 @@ svg {
 .view,
 .review-video {
   display: block;
+}
+
+/* Enlarged nearest-pixel only for effects made of square pixels (pixelArt in config); everything
+   else is enlarged smoothly, or lines and glow come out in uneven steps on Retina and phone
+   screens. Shrinking is always smooth, or thin strokes vanish. */
+.view.is-pixel {
   image-rendering: crisp-edges;
   image-rendering: pixelated;
 }
 
-.view.is-reduced { image-rendering: auto; }
+.view.is-pixel.is-reduced { image-rendering: auto; }
 
 /* Text drawn by effects, at the screen's own resolution, exactly over the preview. */
 .hud { position: absolute; left: 0; top: 0; pointer-events: none; }

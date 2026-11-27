@@ -1,5 +1,9 @@
 # MAGI Cam audit — release 86 (November 2026)
 
+**Status (release 87):** findings 1 and 4 are fixed (GPU contexts are released when you leave an effect, and an
+effect whose context is lost is rebuilt), and step 1 of finding 2 is done (only Bitmap, ASCII, Binary and XO keep
+nearest-pixel enlargement). Findings 2 step 2, 3 and 5 are open.
+
 What this covers: rendering and capture quality, every effect and mode run once, controls, and a plan
 for MAGI Lab. Nothing was changed in the app while auditing.
 
