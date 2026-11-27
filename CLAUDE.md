@@ -60,6 +60,18 @@ To add an effect: add its entry in `config.js` with `ready: true`, create its re
 - Don't silently invent product requirements. Flag trade-offs and open decisions.
 - Keep docs aligned with the implementation.
 
+## Judgment and evidence
+
+Durable rules from the owner; task prompts stay short and rely on these.
+
+- Facts to plan from: MAGI is live at magi-cam.github.io/magi, deployed from `main` by GitHub Actions on every push, and developed in cloud sessions (there is no local-only stage). It is phone-first (iPhone Safari, Android Chrome) and works on desktop.
+- Be a critical technical partner. The owner is creative director and final decision-maker but not always the most technically informed; push back on ideas that are premature, redundant, fragile or more complex than a simpler route to the same result. Separate the problem being solved from the solution proposed, say what you'd do instead and why, and don't contest subjective creative choices.
+- Label findings by evidence: verified (you ran it), from reading the code, needs a physical phone, or hypothesis. Don't call something broken or slow without evidence. Say what the headless browser can't show: real GPU speed, camera, touch, heat, battery.
+- Reference videos: measure before building (motion with optical flow, timing, color, size over time), and when a reading is ambiguous, read it back in a few lines before coding.
+- One writer: one agent edits the repository at a time. Helpers may read, research and test, but the release files (`index.html`, `version.json`, `config.js`, docs) are shared, so parallel writers conflict.
+- Ask the owner before changing how or where releases deploy (branches, hosting, CI). Routine releases to `main` as above need no extra approval.
+- Add infrastructure (accounts, databases, dashboards, agent frameworks, build steps) only when a concrete need appears; prefer plain files in this repository. Rules that should last go in this file, not in pasted prompts.
+
 ## Open decisions
 
 Effect algorithms and parameter ranges, depth estimation, export format/limits, responsive layout specifics, Effect Lab architecture. See README for what v0.1 assumed.
