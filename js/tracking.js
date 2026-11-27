@@ -115,7 +115,7 @@
       return v.m.FaceLandmarker.createFromOptions(v.files, options);
     }
 
-    function load() {
+    function load(then) {
       status = 'loading';
       loadVision().then(function (v) {
         // The GPU is much faster; some devices refuse it, so fall back to the CPU.
@@ -123,10 +123,44 @@
       }).then(function (t) {
         task = t;
         status = 'ready';
+        if (then) then();
       }).catch(function (err) {
         console.warn('Magi: ' + kind + ' tracking could not load', err);
         status = 'failed';
       });
+    }
+
+    // Warming up ahead of need. Setting a model up (MediaPipe builds its graph and compiles the
+    // model on the main thread) freezes the page for seconds, so it is better done before the
+    // effect that needs it is chosen. The downloads (the WebAssembly engine and the model) happen
+    // first, in the background, which freezes nothing; the setup itself waits until `quiet()` says
+    // the moment is right (nobody touching, not recording). If an effect asks for tracking first,
+    // detect() starts it at once as before, with the files already downloaded.
+    var warming = false;
+    function warm(quiet) {
+      if (warming || status !== 'idle') return;
+      warming = true;
+      loadVision().then(function (v) {
+        return Promise.all([
+          fetch(MODELS[kind]).then(function (r) { return r.arrayBuffer(); }),
+          v.files.wasmBinaryPath ? fetch(v.files.wasmBinaryPath).then(function (r) { return r.arrayBuffer(); }) : null
+        ]);
+      }).then(function () {
+        // The first detection finishes the setup (shaders, buffers) and freezes as long again,
+        // so run one on a small blank picture too, also at a quiet moment.
+        function firstRun() {
+          if (!quiet()) { setTimeout(firstRun, 500); return; }
+          var c = document.createElement('canvas');
+          c.width = c.height = 64;
+          c.getContext('2d').fillRect(0, 0, 64, 64);
+          var ts = Math.max(performance.now(), lastTs + 1);
+          try { task.detectForVideo(c, ts); lastTs = ts; } catch (e) {}
+        }
+        (function when() {
+          if (status !== 'idle') return;
+          if (quiet()) load(firstRun); else setTimeout(when, 500);
+        })();
+      }).catch(function () { warming = false; });
     }
 
     // Smooths one set of points. `key` keeps each hand's filters with that hand. z is filtered
@@ -187,6 +221,7 @@
 
     return {
       status: function () { return status; },
+      warm: warm,
       // Returns an array (one entry per hand or face) of landmark arrays: { x, y, z } in frame
       // pixels. Returns the last result while loading or if a frame can't be read.
       detect: function (frame) {

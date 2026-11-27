@@ -1,8 +1,12 @@
 # MAGI Cam audit — release 86 (November 2026)
 
-**Status (release 87):** findings 1 and 4 are fixed (GPU contexts are released when you leave an effect, and an
-effect whose context is lost is rebuilt), and step 1 of finding 2 is done (only Bitmap, ASCII, Binary and XO keep
-nearest-pixel enlargement). Findings 2 step 2, 3 and 5 are open.
+**Status (release 88):** findings 1 and 4 are fixed (release 87: GPU contexts are released when you leave an effect,
+and an effect whose context is lost is rebuilt). Finding 2 is fixed in both steps (only Bitmap, ASCII, Binary and XO keep
+nearest-pixel enlargement; the working size follows the screen up to 1920 px, with six heavy effects and the pixel
+effects held at 1280). Finding 3 follows from it: photos and videos are saved at the new working size (a portrait phone
+photo goes from 720 × 1278 to 1080 × 1920). Finding 5 is reduced for hands: hand tracking is warmed up at a quiet moment
+after the tray first opens (choosing Claw afterwards froze for 0.3 s instead of 3.1 s in headless); face, body and
+object tracking still freeze on first use. Uploads larger than 1920 px are still saved at 1920.
 
 What this covers: rendering and capture quality, every effect and mode run once, controls, and a plan
 for MAGI Lab. Nothing was changed in the app while auditing.

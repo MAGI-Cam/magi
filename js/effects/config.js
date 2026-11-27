@@ -447,6 +447,7 @@ Magi.effectConfig = [
     name: 'Datamosh',
     group: 'hand',
     ready: true,
+    maxEdge: 1280,
     photoType: 'image/jpeg',
     modes: [
       { id: 'mosh', name: 'Mosh' },
@@ -471,6 +472,7 @@ Magi.effectConfig = [
     name: 'Pinch Frame',
     group: 'hand',
     ready: true,
+    maxEdge: 1280,
     photoType: 'image/jpeg',
     modes: [
       { id: 'acid', name: 'Acid' },
@@ -535,6 +537,7 @@ Magi.effectConfig = [
     name: 'Web',
     group: 'hand',
     ready: true,
+    maxEdge: 1280,
     photoType: 'image/jpeg',
     params: [
       range('rings', 'Rings', 0, 5, 3),
@@ -549,6 +552,7 @@ Magi.effectConfig = [
     name: 'Bubbles',
     group: 'hand',
     ready: true,
+    maxEdge: 1280,
     photoType: 'image/jpeg',
     modes: [
       { id: 'soap', name: 'Soap' },
@@ -572,6 +576,7 @@ Magi.effectConfig = [
     name: 'Claw',
     group: 'hand',
     ready: true,
+    maxEdge: 1280,
     photoType: 'image/jpeg',
     params: [
       range('claw', 'Talons', 0, 100, 35),
@@ -904,6 +909,7 @@ Magi.effectConfig = [
     name: 'Electrokinetic',
     group: 'facade',
     ready: true,
+    maxEdge: 1280,
     modes: [
       { id: 'circle', name: 'Circle' },
       { id: 'square', name: 'Square' },

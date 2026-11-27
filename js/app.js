@@ -3,8 +3,19 @@
 (function () {
   'use strict';
 
-  // Long edge of the processed frame. Keeps pixel counts consistent across sources.
-  var WORK_EDGE = 1280;
+  // Long edge of the processed frame. It follows the screen: as many pixels as the preview shows
+  // (its size in CSS pixels × devicePixelRatio), so smooth graphics aren't enlarged, and photos and
+  // videos, which are saved from this frame, are as sharp as the screen. Never below WORK_EDGE, never
+  // above MAX_EDGE, or an effect's own maxEdge in config (heavy CPU effects and pixel effects keep
+  // 1280). Rounded up to steps of 160 px so small window changes don't resize every buffer.
+  var WORK_EDGE = 1280, MAX_EDGE = 1920;
+  function workEdge(src) {
+    var r = stageSize(), dpr = window.devicePixelRatio || 1, fx = currentEffect();
+    var cap = fx && fx.pixelArt ? WORK_EDGE : Math.min(MAX_EDGE, (fx && fx.maxEdge) || MAX_EDGE);
+    if (!r.width || !r.height) return WORK_EDGE;
+    var need = Math.max(src.w, src.h) * Math.min(r.width * dpr / src.w, r.height * dpr / src.h);
+    return Math.max(WORK_EDGE, Math.min(cap, Math.ceil(need / 160) * 160));
+  }
 
   var $ = function (id) { return document.getElementById(id); };
   var app = $('app'), stage = $('stage'), view = $('view'), reviewVideo = $('review-video');
@@ -285,7 +296,7 @@
     if (!src.moving && !dirty && !(renderer && renderer.animated)) return;
     dirty = false;
 
-    var k = WORK_EDGE / Math.max(src.w, src.h);
+    var k = workEdge(src) / Math.max(src.w, src.h);
     var w = Math.round(src.w * k), h = Math.round(src.h * k);
     var r = stageSize();
     var frame = {
@@ -440,7 +451,23 @@
 
   /* ---------- Effects tray ---------- */
 
+  // Hand tracking is used by most effects, and setting it up freezes the page for a moment, so
+  // once you open the tray (you are about to choose an effect) it is downloaded in the background
+  // and set up the next time nobody has touched anything for 1.5 s (see warm() in tracking.js).
+  // Visitors who never open the tray download nothing extra.
+  var lastInput = 0;
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (type) {
+    window.addEventListener(type, function () { lastInput = performance.now(); }, { capture: true, passive: true });
+  });
+  function warmTracking() {
+    if (!Magi.tracking || !Magi.tracking.hands || !Magi.tracking.hands.warm) return;
+    Magi.tracking.hands.warm(function () {
+      return performance.now() - lastInput > 1500 && state.phase !== 'recording' && !document.hidden;
+    });
+  }
+
   function setTray(open) {
+    if (open) warmTracking();
     state.trayOpen = open;
     tray.dataset.open = String(open);
     caret.setAttribute('aria-expanded', String(open));
