@@ -132,7 +132,8 @@ Magi.effectConfig = [
       { id: 'pollinate', name: 'Pollinate' },
       { id: 'zero', name: 'Zero' },
       { id: 'wheel', name: 'Wheel' },
-      { id: 'cube', name: 'Cube' }
+      { id: 'cube', name: 'Cube' },
+      { id: 'colorshift', name: 'Color Shift' }
     ],
     params: [
       { id: 'readouts', label: 'Readouts', type: 'toggle', default: true, modes: ['skeleton'], hint: 'Show which hand it is, the tracking score and rotation.' },
@@ -175,7 +176,11 @@ Magi.effectConfig = [
       { id: 'cn', label: 'Grid', min: 2, max: 5, step: 1, default: 3, modes: ['cube'] },
       { id: 'csize', label: 'Size', min: 0, max: 100, step: 1, default: 50, modes: ['cube'] },
       { id: 'cspin', label: 'Spin', min: 0, max: 100, step: 1, default: 20, modes: ['cube'] },
-      { id: 'cgray', label: 'Grayscale', type: 'toggle', default: false, modes: ['cube'], hint: 'Show the images in gray.' }
+      { id: 'cgray', label: 'Grayscale', type: 'toggle', default: false, modes: ['cube'], hint: 'Show the images in gray.' },
+      { id: 'xspeed', label: 'Speed', min: 0, max: 100, step: 1, default: 50, modes: ['colorshift'] },
+      { id: 'xsize', label: 'Size', min: 0, max: 100, step: 1, default: 50, modes: ['colorshift'] },
+      { id: 'xfill', label: 'Fill', min: 0, max: 100, step: 1, default: 85, modes: ['colorshift'] },
+      { id: 'xdim', label: 'Dim', min: 0, max: 100, step: 1, default: 0, modes: ['colorshift'] }
     ]
   },
   {
@@ -397,6 +402,41 @@ Magi.effectConfig = [
       range('glow', 'Glow', 0, 100, 40),
       { id: 'color', label: 'Color', min: 0, max: 100, step: 1, default: 0, track: 'hue' },
       range('dim', 'Dim', 0, 100, 85)
+    ]
+  },
+  {
+    id: 'chroma',
+    name: 'Chroma',
+    group: 'particle',
+    ready: true,
+    params: [
+      range('count', 'Count', 10, 200, 80),
+      range('size', 'Size', 0, 100, 50),
+      range('turbulence', 'Turbulence', 0, 100, 40),
+      range('pull', 'Pull', 0, 100, 50),
+      range('speed', 'Speed', 0, 100, 50),
+      range('trails', 'Trails', 0, 100, 50),
+      range('exposure', 'Exposure', 0, 100, 50),
+      range('glow', 'Glow', 0, 100, 60),
+      range('core', 'Core', 0, 100, 50),
+      { id: 'color', label: 'Color', min: 0, max: 100, step: 1, default: 0, track: 'hue' },
+      range('dim', 'Dim', 0, 100, 75)
+    ]
+  },
+  {
+    id: 'swords',
+    name: 'Flying Swords',
+    group: 'particle',
+    ready: true,
+    params: [
+      range('count', 'Swords', 10, 100, 40),
+      range('size', 'Size', 0, 100, 50),
+      range('length', 'Length', 0, 100, 50),
+      range('speed', 'Speed', 0, 100, 50),
+      range('exposure', 'Exposure', 0, 100, 50),
+      range('glow', 'Glow', 0, 100, 50),
+      { id: 'color', label: 'Color', min: 0, max: 100, step: 1, default: 0, track: 'hue' },
+      range('dim', 'Dim', 0, 100, 60)
     ]
   },
   {
@@ -947,6 +987,7 @@ Magi.effectGuides = {
     'Zero: a sphere of digits (each latitude band counts 0–9) with a wireframe cube inside, bent by real shape operators (twist, bend, and a collapse onto its equator), with the formulas and live values in the top-left corner. Pinch and drag: turns it. Spread thumb and index: twists it (roll left to reverse). Fist: collapses it into a flat ring, a zero; open palm: blooms back. Two hands: closer curls it tighter. Swipe left/right: shuffles the digits; up/down: new lines in the cube. Count, Size, Text, Twist, Curl, Spin, Glow, Cube, Color, Dim.',
     'Cube: your Media images as cubes (an image on every face) held between your hands. Two hands: their distance opens the block into a lattice, the line between them tilts it, and moving them turns it. One hand: it follows your palm. Pinch: snaps shut into a tight cube. Fist: bursts it apart; open your hand to call it back. No hands: it turns slowly. Without uploaded images it uses camera snapshots (add images in any Media effect). Grid: cubes per side. Size, Spin, Grayscale, Dim.',
     'Wheel: a gesture selection wheel, like a game’s weapon wheel, pared down: a ring of numbers. Make a fist and the wheel opens where it is, always the same size. Push your fist toward a number (like a game stick), or roll your wrist to sweep around the ring; the chosen number fills light and shows large in the center. Open your hand to choose it. The same wheel turns Fibre’s Horizon. Slots: how many numbers. Panel: the chosen number on the right. Dim.',
+    'Color Shift: every landmark is a small block with a thin white outline, its color drifting on its own (each hand on its own course, the joints a little apart toward the tip). Each block spans its bone, so upright fingers give upright blocks and a sideways hand gives flat bars. Speed: how fast the colors drift. Size: the blocks. Fill: how solid. Dim.'
   ],
   'line-art': [
     'How it works: points gather on the outlines of your hands and arms (where the picture’s edges are strongest) and one continuous line runs through them, always to the nearest point, redrawn as you move.',
@@ -1077,6 +1118,16 @@ Magi.effectGuides = {
     'How it works: a ball of fur, tens of thousands of short fine strands combed into locks. Each strand grows from a root inside a ball whose outline ripples (its radius is noise in polar coordinates) and points along a smooth 3D noise field, so neighbors point alike; Twist wraps them round the pole.',
     'Your hand is the pole: the ball sits at your palm. Close your hand for a small dense ball; open it and the ball swells and the fur flies. Roll your wrist to twist the fur round the pole. Pinch and drag to spin it. Two hands: the ball sits between them and grows as they move apart.',
     'Count: strands, in thousands. Size: the ball. Length: the strands. Turbulence: how wild and finely combed. Twist: how strongly rolling your wrist twists them. Speed: how fast it changes. Exposure, Glow. Color: 0 drifts through lilac, teal and white. Dim.'
+  ],
+  chroma: [
+    'How it works: a glowing ball of particles, born throughout a ball and stirred by turbulence, its color drifting on its own (the same drift as Landmarks’ Color Shift), two colors at once with a white-hot middle when it is large. When it condenses it breaks into fine streaks.',
+    'Raise your hands and the cloud swells; lower them and it condenses; a fist pulls it in. It floats just above your hands (between them with two). No hand: it breathes in the middle.',
+    'Count: particles, in thousands. Size: the cloud at its largest. Turbulence: how much it churns. Pull: how hard it is drawn to its middle. Speed: how fast the color drifts. Trails, Exposure, Glow. Core: the white middle. Color: 0 drifts; pick one to hold it. Dim.'
+  ],
+  swords: [
+    'How it works: thousands of glowing swords, each a damped spring flying toward its place in a formation, so a new formation arrives as a flock, the swords pointing along their flight and settling into the formation’s direction.',
+    'Open hand: a burst, swords pointing outward from a ball above your palm, turning. Fist: they wrap into a sphere, streaming round it. Point (index, or index and middle together): they fly after your fingertip in a stream. Index and pinky up: sword rain, blades down, rushing toward you under a ring of light. Move your hand to carry the formation.',
+    'Swords: how many, in hundreds. Size: the formation. Length: the swords. Speed: how fast they turn and fly. Exposure, Glow. Color: 0 is green and gold. Dim.'
   ],
   'face-landmarks': [
     'How it works: the 478-point face mesh, contours, head pose and strongest expressions.',

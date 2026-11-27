@@ -97,6 +97,20 @@
     return [[1, x, 0], [x, 1, 0], [0, 1, x], [0, x, 1], [x, 0, 1], [1, 0, x]][Math.floor(h) % 6];
   };
 
+  // A drifting color (Color Shift, Chroma): hue, saturation and lightness wander smoothly and never
+  // repeat exactly, a steady drift (0.12 turns per unit of time) plus two sines at incommensurate
+  // rates (0.9 and 1.7), and saturation swings between pastel and vivid (1.3), lightness falling as
+  // saturation rises, as in the reference (cyan-white to yellow to green in about 3 s). `seed`
+  // offsets each user (a hand, a landmark); `s` is time × rate. Returns [r, g, b] in 0–1.
+  fx.shiftColor = function (seed, s) {
+    var h = ((seed * 137.5 + 43 * s + 70 * Math.sin(0.9 * s + seed * 2.1) + 40 * Math.sin(1.7 * s + seed * 5.3)) % 360 + 360) % 360;
+    var sat = 0.3 + 0.55 * (0.5 + 0.5 * Math.sin(1.3 * s + seed * 3.7)), l = 0.8 - 0.25 * sat;
+    // HSL → RGB.
+    var c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+    var r = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(h / 60) % 6];
+    return [r[0] + m, r[1] + m, r[2] + m];
+  };
+
   // Tints everything lit in `out` (white pixels or glyphs on black). Each sample cell gets
   // the chosen ink color, blended toward the media's own color by Saturation.
   var inkCanvas = document.createElement('canvas');

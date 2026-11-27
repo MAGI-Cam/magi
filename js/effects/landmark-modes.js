@@ -1177,6 +1177,37 @@
     };
   };
 
+  // Color Shift: each of the 21 landmarks as a small filled block with a thin white outline, its
+  // color drifting (Magi.fx.shiftColor; each hand on its own course, each joint a little ahead of the
+  // one before it toward the tip). A block spans its bone: it is the bounding box of the segment to
+  // the next joint (the previous one for a fingertip), 0.7 of it on each axis, never smaller than a
+  // small square. Fingers pointing up give narrow upright blocks; a hand turned sideways lays its
+  // fingers' blocks out as flat bars, a staircase, as in the reference.
+  Magi.landmarkModes.colorshift = function () {
+    var NEXT = [9, 2, 3, 4, 3, 6, 7, 8, 7, 10, 11, 12, 11, 14, 15, 16, 15, 18, 19, 20, 19];
+    return function (ctx, frame, ix, params) {
+      var W = frame.width, H = frame.height, u = frame.pxPerCss, t = frame.time / 1000;
+      if (params.dim > 0) { ctx.fillStyle = 'rgba(0,0,0,' + (params.dim / 100).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+      var rate = 0.2 + (params.xspeed === undefined ? 50 : params.xspeed) / 100 * 1.6, sz = 0.5 + (params.xsize === undefined ? 50 : params.xsize) / 100;
+      var fill = (params.xfill === undefined ? 85 : params.xfill) / 100;
+      ctx.save();
+      ix.hands.slice(0, 2).forEach(function (h, hi) {
+        var p = h.points, m = Math.max(4 * u, (h.size || Math.min(W, H) * 0.15) * 0.13 * sz), seed = h.side === 'left' ? 1 : 2.6;
+        p.forEach(function (q, k) {
+          var n = p[NEXT[k]], bw = k ? Math.max(m, Math.abs(n.x - q.x) * 0.7 * sz) : m, bh = k ? Math.max(m * 1.15, Math.abs(n.y - q.y) * 0.7 * sz) : m;
+          var joint = k ? (k - 1) % 4 : 0, c = Magi.fx.shiftColor(seed, t * rate + joint * 0.18);
+          var x = q.x - bw / 2, y = q.y - bh / 2, r = Math.min(2.5 * u, bw / 4, bh / 4);
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, r); else ctx.rect(x, y, bw, bh);
+          ctx.fillStyle = 'rgba(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ',' + fill.toFixed(2) + ')';
+          ctx.fill();
+          ctx.lineWidth = Math.max(1, 1.2 * u); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.stroke();
+        });
+      });
+      ctx.restore();
+    };
+  };
+
   // Cube: your uploaded images (Magi.media; camera snapshots until you add some) as image cubes
   // (Magi.mediaCubes, media-fx.js) held between your hands. Two hands frame it: their distance opens
   // the n × n × n block into a lattice (gap 1.08 → 3.5 cube edges), the line between them sets its
