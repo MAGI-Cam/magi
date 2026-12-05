@@ -70,6 +70,10 @@
       var L = lab(r, g, b), H = hsl(r, g, b);
       return {
         name: c[0].toUpperCase(), hex: c[1], css: c[1], lore: c[2] || '',
+        // The selected name sits on a black label. WCAG contrast against black is (Y + 0.05) / 0.05,
+        // which falls under 3:1 below Y = 0.1, that is L* = 116·0.1^(1/3) − 16 ≈ 37.8; darker
+        // colors are named in white so they stay readable.
+        ink: L[0] < 37.8 ? '#fff' : c[1],
         // A fixed pseudo-random rank decides which names are labeled at a given Labels setting.
         // A small library (a few dozen colors) scales ranks down, so all its names show at the
         // default Labels and the space doesn't look empty.
@@ -229,6 +233,7 @@
           hud.fillRect(lx - big * 0.4, ly - big * 0.75, lw + big * 0.8, big * 1.5);
           hud.fillStyle = selected.css;
           hud.fillRect(lx - big * 0.4, ly - big * 0.75, big * 0.25, big * 1.5); // the color itself, as a bar
+          hud.fillStyle = selected.ink;
           hud.fillText(label, lx, ly);
           if (selected.lore) {
             // The lore name, the color's story, under its colorway.
