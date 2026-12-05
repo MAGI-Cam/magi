@@ -1,5 +1,10 @@
-// Chromatic: the 949 color names of the xkcd color survey, floating where their colors sit in a
-// 3D color space, turned and zoomed by your hand.
+// Chromatic: named colors floating where their colors sit in a 3D color space, turned and
+// zoomed by your hand.
+//
+// Libraries (the Library setting):
+//   xkcd  — the 949 names of the xkcd color survey (Magi.colorNames, CC0).
+//   Codex — skyoverflower's own named colors (Magi.colorLibraries.codex), synced from the Codex:
+//           colorway name, hex, and lore name shown when the color is under your fingertip.
 //
 // Spaces (modes):
 //   Lab — CIELAB, the perceptual space: equal distances look roughly equally different to people.
@@ -49,21 +54,38 @@
     return [h, s, l];
   }
 
-  // Each color's position in each space, in roughly −1…1, with y up.
-  var COLORS = (Magi.colorNames || []).map(function (c, i) {
-    var r = parseInt(c[1].slice(1, 3), 16) / 255, g = parseInt(c[1].slice(3, 5), 16) / 255, b = parseInt(c[1].slice(5, 7), 16) / 255;
-    var L = lab(r, g, b), H = hsl(r, g, b);
-    return {
-      name: c[0].toUpperCase(), hex: c[1], css: c[1],
-      // A fixed pseudo-random rank decides which names are labeled at a given Labels setting.
-      rank: ((i * 2654435761) >>> 0) / 4294967296,
-      pos: {
-        lab: [L[1] / 100, (L[0] - 50) / 50, L[2] / 100],
-        hsl: [H[1] * Math.cos(H[0]), (H[2] - 0.5) * 2, H[1] * Math.sin(H[0])],
-        rgb: [r * 2 - 1, g * 2 - 1, b * 2 - 1]
-      }
-    };
-  });
+  // Each library as [name, hex, lore?] rows.
+  function rows(id) {
+    if (id === 'codex') return ((Magi.colorLibraries || {}).codex || {}).colors || [];
+    return Magi.colorNames || [];
+  }
+
+  // Each color's position in each space, in roughly −1…1, with y up. Built once per library.
+  var built = {};
+  function library(id) {
+    if (built[id]) return built[id];
+    var list = rows(id), few = Math.min(1, list.length / 400);
+    return (built[id] = list.map(function (c, i) {
+      var r = parseInt(c[1].slice(1, 3), 16) / 255, g = parseInt(c[1].slice(3, 5), 16) / 255, b = parseInt(c[1].slice(5, 7), 16) / 255;
+      var L = lab(r, g, b), H = hsl(r, g, b);
+      return {
+        name: c[0].toUpperCase(), hex: c[1], css: c[1], lore: c[2] || '',
+        // The selected name sits on a black label. WCAG contrast against black is (Y + 0.05) / 0.05,
+        // which falls under 3:1 below Y = 0.1, that is L* = 116·0.1^(1/3) − 16 ≈ 37.8; darker
+        // colors are named in white so they stay readable.
+        ink: L[0] < 37.8 ? '#fff' : c[1],
+        // A fixed pseudo-random rank decides which names are labeled at a given Labels setting.
+        // A small library (a few dozen colors) scales ranks down, so all its names show at the
+        // default Labels and the space doesn't look empty.
+        rank: (((i * 2654435761) >>> 0) / 4294967296) * few,
+        pos: {
+          lab: [L[1] / 100, (L[0] - 50) / 50, L[2] / 100],
+          hsl: [H[1] * Math.cos(H[0]), (H[2] - 0.5) * 2, H[1] * Math.sin(H[0])],
+          rgb: [r * 2 - 1, g * 2 - 1, b * 2 - 1]
+        }
+      };
+    }));
+  }
 
   var AXES = {
     lab: [[[0, -1, 0], [0, 1, 0]], [[-1, 0, 0], [1, 0, 0]], [[0, 0, -1], [0, 0, 1]]],
@@ -77,7 +99,7 @@
   function createChromatic() {
     var view = { yaw: 0.6, pitch: 0.25, zoom: 1 }, last = 0;
     var vel = { yaw: 0, pitch: 0 }, grab = null, pinchedAt = {}, zoomRef = null, selected = null, lastSwipe = 0, cand = null, candAt = 0, wantZoom = 1;
-    var override = null, switchedAt = -9;
+    var shown = null, override = null, switchedAt = -9;
     var SPACES = ['lab', 'hsl', 'rgb'], SPACE_NAMES = { lab: 'Lab', hsl: 'HSL', rgb: 'RGB' };
     return {
       animated: true,
@@ -160,6 +182,9 @@
           ctx.stroke();
         }
 
+        var COLORS = library(params.library);
+        if (params.library !== shown) { shown = params.library; selected = null; } // a selection belongs to its library
+        if (!COLORS.length) frame.say('This color library is empty.');
         var pts = COLORS.map(function (c) { var q = project(c.pos[space]); return { c: c, x: q[0], y: q[1], z: q[2], k: q[3] }; });
         pts.sort(function (a, b) { return b.z - a.z; }); // far to near
         var fs = Math.max(6, (params.text / 100) * 16 * u), show = params.labels / 100;
@@ -208,7 +233,18 @@
           hud.fillRect(lx - big * 0.4, ly - big * 0.75, lw + big * 0.8, big * 1.5);
           hud.fillStyle = selected.css;
           hud.fillRect(lx - big * 0.4, ly - big * 0.75, big * 0.25, big * 1.5); // the color itself, as a bar
+          hud.fillStyle = selected.ink;
           hud.fillText(label, lx, ly);
+          if (selected.lore) {
+            // The lore name, the color's story, under its colorway.
+            var small = Math.round(big * 0.7);
+            hud.font = '400 ' + small + 'px ' + Magi.fx.MONO;
+            var tw = hud.measureText(selected.lore).width;
+            hud.fillStyle = 'rgba(0,0,0,0.8)';
+            hud.fillRect(lx - big * 0.4, ly + big * 0.75, tw + big * 0.8, small * 1.5);
+            hud.fillStyle = '#fff';
+            hud.fillText(selected.lore, lx, ly + big * 0.75 + small * 0.75);
+          }
         }
         if (pointer) {
           var pt0 = pointer.points[INDEX_TIP];
