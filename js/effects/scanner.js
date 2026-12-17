@@ -20,6 +20,7 @@
 // Motion: the head moves to the next word every hop (Speed: 600 ms down to 70 ms), gliding there
 // with an ease-out (cubic) over the first 60% of the hop; at the end it pauses 0.8 s and starts
 // again from the top.
+// Unmirror (on by default): the front camera is shown the right way round, so its text reads.
 // Hand: point with your index finger and the head jumps to the word nearest your fingertip, and
 // carries on from there.
 (function () {
@@ -92,7 +93,11 @@
         var W = frame.width, H = frame.height, u = frame.pxPerCss, t = frame.time / 1000, hud = frame.hud;
         if (out.width !== W || out.height !== H) { out.width = W; out.height = H; }
         var ctx = out.getContext('2d');
-        frame.draw(ctx, W, H);
+        // Unmirror: the front camera is shown mirrored, like a mirror, and mirrored text can't be
+        // read (by you or by the OCR). Drawing it flipped once more shows the scene the right way
+        // round; hands, tracked in the mirrored picture, are flipped to match (x → W − x).
+        var flip = params.unmirror && frame.mirror;
+        if (flip) { ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); frame.draw(ctx, W, H); ctx.restore(); } else frame.draw(ctx, W, H);
         if (params.dim) { ctx.fillStyle = 'rgba(255,255,255,' + (params.dim / 100 * 0.9).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
         loadOcr();
 
@@ -167,7 +172,7 @@
         // Pointing: jump to the word nearest the fingertip.
         var hands = Magi.interaction.read(frame).hands, pointer = hands.filter(function (h) { return h.fingers.index.extended && !h.fingers.middle.extended && !h.fingers.ring.extended && !h.pinched; })[0];
         if (pointer) {
-          var tp = pointer.points[8], best2 = i, bd2 = 1e9;
+          var tp = flip ? { x: W - pointer.points[8].x, y: pointer.points[8].y } : pointer.points[8], best2 = i, bd2 = 1e9;
           words.forEach(function (wd, j) { var d = Math.hypot(wd.x + wd.w / 2 - tp.x, wd.y + wd.h / 2 - tp.y); if (d < bd2) { bd2 = d; best2 = j; } });
           if (best2 !== i) { from = box(words[i]); i = best2; hopAt = t; }
         }

@@ -59,3 +59,18 @@ What separates the 7–8s from the 4s, seen across the whole set:
 - **Debug dressing.** Lime bones, red joints, green CV boxes, raw floats and corner-pinned microtext appear in a
   dozen effects; removing them is the cheapest lift in the library.
 - **Clipping.** Glow and particle effects blow out to flat white where density peaks; tone mapping is a shared fix.
+
+## Owner calibration (first batch)
+
+- **Halftone is a 10.** I rated Bitmap, ASCII, Binary and XO 4–7 for being "only" faithful; the owner rates all
+  ten modes perfect. A strict, exact technique done cleanly is the bar, not something to be dressed up. Don't
+  mark down restraint.
+- **Random color reads as uncurated.** Psychedelic's full-spectrum stripes were the pain point, not the motion.
+  Colors come from named, curated palettes the owner can step through, never hue noise.
+- **Defaults should start calm.** Smoke was asked to open at Trail 0, Flow 25, Swirl 10, Rise 10: an effect earns
+  its intensity from the gesture, not at rest.
+- **A palette is chosen, not dialed.** Watercolor: a library you pinch through, one step a pinch, beats a
+  continuous slider that blends neighbors.
+- **Line work must have light.** Web's uniform 1 px wireframe was "ugly"; thin lines need shading (glints, shadow,
+  beads) to read as material rather than a debug overlay.
+- **3D has to be shaded and turnable.** Tutting's scaled flat tiles didn't read as a volume.

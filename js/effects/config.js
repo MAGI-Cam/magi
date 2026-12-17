@@ -520,14 +520,18 @@ Magi.effectConfig = [
       { id: 'watercolor', name: 'Watercolor' }
     ],
     params: [
-      { id: 'trail', label: 'Trail', min: 0, max: 100, step: 1, default: 50, modes: ['smoke', 'psychedelic'] },
-      { id: 'flow', label: 'Flow', min: 0, max: 100, step: 1, default: 60, modes: ['smoke', 'psychedelic'] },
-      { id: 'swirl', label: 'Swirl', min: 0, max: 100, step: 1, default: 45, modes: ['smoke', 'psychedelic'] },
-      { id: 'rise', label: 'Rise', min: 0, max: 100, step: 1, default: 30, modes: ['smoke', 'psychedelic'] },
-      { id: 'wtrail', label: 'Trail', min: 0, max: 100, step: 1, default: 0, modes: ['watercolor'] },
+      { id: 'strail', label: 'Trail', min: 0, max: 100, step: 1, default: 0, modes: ['smoke'] },
+      { id: 'sflow', label: 'Flow', min: 0, max: 100, step: 1, default: 25, modes: ['smoke'] },
+      { id: 'sswirl', label: 'Swirl', min: 0, max: 100, step: 1, default: 10, modes: ['smoke'] },
+      { id: 'srise', label: 'Rise', min: 0, max: 100, step: 1, default: 10, modes: ['smoke'] },
+      { id: 'trail', label: 'Trail', min: 0, max: 100, step: 1, default: 50, modes: ['psychedelic'] },
+      { id: 'flow', label: 'Flow', min: 0, max: 100, step: 1, default: 60, modes: ['psychedelic'] },
+      { id: 'swirl', label: 'Swirl', min: 0, max: 100, step: 1, default: 45, modes: ['psychedelic'] },
+      { id: 'rise', label: 'Rise', min: 0, max: 100, step: 1, default: 30, modes: ['psychedelic'] },
+      { id: 'palette', label: 'Palette', min: 0, max: 8, step: 1, default: 0, modes: ['psychedelic'] },
+      { id: 'stay', label: 'Stay', min: 0, max: 100, step: 1, default: 25, modes: ['watercolor'] },
       { id: 'wflow', label: 'Flow', min: 0, max: 100, step: 1, default: 0, modes: ['watercolor'] },
       { id: 'wswirl', label: 'Swirl', min: 0, max: 100, step: 1, default: 30, modes: ['watercolor'] },
-      { id: 'colors', label: 'Colors', min: 0, max: 100, step: 1, default: 4, modes: ['watercolor'] },
       { id: 'edges', label: 'Edges', min: 0, max: 100, step: 1, default: 50, modes: ['watercolor'] },
       { id: 'dark', label: 'Dark', type: 'toggle', default: false, modes: ['watercolor'], hint: 'Paint on black paper instead of white.' }
     ]
@@ -542,7 +546,7 @@ Magi.effectConfig = [
     params: [
       range('rings', 'Rings', 0, 5, 3),
       range('sag', 'Sag', 0, 100, 35),
-      range('particles', 'Particles', 0, 100, 50),
+      range('dew', 'Dew', 0, 100, 40),
       range('glow', 'Glow', 0, 100, 60),
       { id: 'color', label: 'Color', min: 0, max: 100, step: 1, default: 0, track: 'hue' }
     ]
@@ -871,6 +875,7 @@ Magi.effectConfig = [
       range('margin', 'Margin', 0, 100, 30),
       toggle('labels', 'Labels', true, 'A tag above each box with the word that was read.'),
       toggle('path', 'Path', true, 'A thin line through the centers of the words read so far.'),
+      toggle('unmirror', 'Unmirror', true, 'Show the front camera the right way round, not as a mirror, so its text reads. Uploads are never mirrored.'),
       { id: 'color', label: 'Color', min: 0, max: 100, step: 1, default: 0, track: 'hue' },
       range('dim', 'Dim', 0, 100, 0)
     ]
@@ -1083,12 +1088,14 @@ Magi.effectGuides = {
   wisp: [
     'Move your fingers through the picture: the video itself swirls and drags like smoke where they pass, then settles. A still hand does nothing.',
     'Pinch (Smoke, Psychedelic): sucks the swirls back up, and the picture settles straight back to normal.',
-    'Fist (Psychedelic): changes the color: the swirls turn through the hues while your hand is closed. Two fists: twice as fast. Smoke always keeps the picture’s own colors.',
-    'Modes: tap the tile. Smoke: the picture swirls in its own colors. Psychedelic: the same, and every swirl is striped through the spectrum by how far it has been carried. Watercolor: painting with pigment (Watercolor: a fist vacuums the paint, a pinch changes the palette).',
+    'Fist (Psychedelic): slides the swirls’ colors along the palette while your hand is closed. Two fists: twice as fast. Smoke always keeps the picture’s own colors.',
+    'Modes: tap the tile. Smoke: the picture swirls in its own colors. Psychedelic: the same, and every swirl is banded through one palette by how far it has been carried. Watercolor: painting with pigment.',
     'Trail: how long the swirl lasts. Flow: how strongly your motion drags the picture.',
     'Swirl: extra curling where you’ve moved. Rise: how much the disturbance drifts upward, like smoke.',
+    'Palette (Psychedelic): Vapor, Acid, Sunset, Ultraviolet, Ocean, Infrared, Toxic, Gold, or Spectrum (every hue). The name shows on screen.',
     'Watercolor (tap the tile): your fingers paint pigment that the same flow carries and bleeds, on paper. Colors mix like glazes and pool darker at their edges.',
-    'Colors: 0 takes colors from the camera; above it the slider runs through 23 palettes, blending between neighbors (Rothko, Indigo, Spring, Sunset, Earth, Water Lilies, Great Wave, Gold Leaf, Cutouts, Stain, Neon, Ocean, Forest, Desert, Sumi, Fauve, Klein, Candy, Ember, Aurora, Pop, Lagoon, Blossom; the name shows on screen). Fist: vacuums the painting away around your hand. Edges: how much pigment pools at the edges. Dark: black paper instead of white. Trail: how long the painting lasts. Flow, Swirl: how much your motion and the curls move the paint.'
+    'Pinch (Watercolor): the next palette, one per pinch (Rothko, Indigo, Spring, Sunset, Earth, Water Lilies, Great Wave, Gold Leaf, Cutouts, Stain, Neon, Ocean, Forest, Desert, Sumi, Fauve, Klein, Candy, Ember, Aurora, Pop, Lagoon, Blossom, then Camera, the camera’s own colors; the name shows on screen). Fist: a vacuum. It only pulls paint in and erases it, it never paints.',
+    'Stay: how long the paint lasts, from about a second up to for good at the top. Edges: how much pigment pools at the edges. Dark: black paper instead of white. Flow, Swirl: how much your motion and the curls move the paint.'
   ],
   bubbles: [
     'Wave your fingers: faster fingers blow more bubbles.',
@@ -1201,11 +1208,11 @@ Magi.effectGuides = {
   web: [
     'Raise a hand: threads run from your palm to each fingertip and between neighboring fingertips, with rings like an orb web.',
     'Two hands: threads join matching fingertips across your hands, with rings between them.',
-    'Pinch: draws a taut thumb–index thread; let go and the web gets plucked.',
-    'Slingshot: pinch, pull back and let go: a web line shoots the opposite way (harder the further you pulled), sticks at the edge of the frame with a splat and holds to your hand. Pull too far and it snaps. A short pinch just plucks the web.',
-    'Flick: the web lets go of your fingers and floats away, and a new one forms.',
-    'Threads sag and swing as you move: real rope physics, pinned to your fingers.',
-    'Rings: how many rings. Sag: how much threads droop. Particles: how many specks flow along the threads. Glow, Color: light and color.'
+    'Shoot: hold your index or middle fingertip against your thumb (it glows when ready), then flick the finger out, like flicking a marble. A web line flies the way that finger points, sticks at the edge of the frame with a splat and stays strung to your fingertip. Pull too far and it snaps. Up to six lines.',
+    'Fist: cuts your lines; they hang from where they stuck and fade. Open a pinch slowly: plucks the web.',
+    'Swipe: the web lets go of your fingers and floats away, and a new one forms.',
+    'Threads sag and swing as you move: real rope physics, pinned to your fingers. They catch the light where they face it, so glints slide along them as they sway.',
+    'Rings: how many rings. Sag: how much threads droop. Dew: how many drops of water hang on the threads. Glow, Color: light and color.'
   ],
   fibre: [
     'How it works: hundreds of thousands of particles on the graphics card, stirred by synthetic turbulence (waves with the energy spectrum of real turbulence); their paths fade slowly, so each draws a strand. Six modes (tap the tile).',
@@ -1253,7 +1260,8 @@ Magi.effectGuides = {
     'How it works: every word in the picture gets a box and a tag; a dark scan head moves from word to word, top to bottom and left to right, leaving the boxes it has read tinted and a line through them. Words are read in your browser (Tesseract OCR, about 3 MB the first time; nothing is uploaded). A photo is read once; live video is re-read about every second.',
     'No text in the picture: type some in Text and it is set on the picture and scanned. Warped or slanted words are boxed whole, with a margin.',
     'Point with your index finger: the scan head jumps to the word nearest your fingertip and carries on from there.',
-    'Speed: how fast it moves. Margin: space around each word. Labels, Path: the tags and the line. Color: box tint (far left: teal). Dim: whitens the picture behind.'
+    'Speed: how fast it moves. Margin: space around each word. Labels, Path: the tags and the line. Color: box tint (far left: teal). Dim: whitens the picture behind.',
+    'Unmirror (on): the front camera is shown the right way round instead of as a mirror, so text in it can be read, by you and by the scanner. Turn it off to see yourself as in a mirror. Uploads are never mirrored.'
   ],
   cards: [
     'How it works: a collection of images built into 3D structures. Without a feed, the cards are snapshots of the camera.',

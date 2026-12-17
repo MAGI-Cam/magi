@@ -90,8 +90,16 @@
     // axis in YIQ), weighted by how far the pixel has been carried, so a pinch tints the swirls.
     // Psychedelic adds `band`: the hue also turns with the distance the pixel was carried
     // (band·|D| radians), so each swirl is striped through the spectrum.
-    show: 'uniform sampler2D cam, map; uniform float hue, band;\nvoid main() { vec2 d = texture(map, uv).xy; vec3 c = texture(cam, clamp(uv + d, 0.0, 1.0)).rgb;\n' +
-      '  float w = smoothstep(0.0, 0.03, length(d)); mat3 toY = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);\n' +
+    // A Psychedelic palette (pal = 1) replaces the spectrum with a gradient map: the band phase
+    // band·|D|/2π + shift picks a color from the palette's five colors (a closed loop, so the
+    // bands repeat without a seam), and the pixel's luminance L scales it (0.3 + 0.95·L), so
+    // the picture's shapes still read through the color.
+    show: 'uniform sampler2D cam, map; uniform float hue, band, pal, shift; uniform vec3 q0, q1, q2, q3, q4;\n' +
+      'vec3 grad(float x) { x = fract(x) * 5.0; return x < 1.0 ? mix(q0, q1, x) : x < 2.0 ? mix(q1, q2, x - 1.0) : x < 3.0 ? mix(q2, q3, x - 2.0) : x < 4.0 ? mix(q3, q4, x - 3.0) : mix(q4, q0, x - 4.0); }\n' +
+      'void main() { vec2 d = texture(map, uv).xy; vec3 c = texture(cam, clamp(uv + d, 0.0, 1.0)).rgb;\n' +
+      '  float w = smoothstep(0.0, 0.03, length(d));\n' +
+      '  if (pal > 0.5) { float L = dot(c, vec3(0.299, 0.587, 0.114)); o = vec4(clamp(mix(c, grad(band * length(d) / 6.2832 + shift) * (0.3 + 0.95 * L), w), 0.0, 1.0), 1.0); return; }\n' +
+      '  mat3 toY = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);\n' +
       '  vec3 y = toY * c; float ang = hue * w + band * length(d); float cs = cos(ang), sn = sin(ang); y.yz = vec2(y.y * cs - y.z * sn, y.y * sn + y.z * cs);\n' +
       '  mat3 toR = mat3(1.0, 1.0, 1.0, 0.956, -0.272, -1.106, 0.621, -0.647, 1.703);\n' +
       '  o = vec4(clamp(toR * y, 0.0, 1.0), 1.0); }',
@@ -134,8 +142,8 @@
       '    o = vec4(mix(vec3(0.045, 0.045, 0.05) * (0.9 + 0.2 * grain), hue * 0.92, cover), 1.0);\n' +
       '  } else o = vec4(paper * exp(-d * k), 1.0); }'
   };
-  // Watercolor profiles (Colors): 0 takes colors from the camera; the rest are four pigments each,
-  // after painters and places (names show on screen when you change it).
+  // Watercolor palettes, four pigments each, after painters and places; a pinch steps to the
+  // next (the name shows on screen) and Camera, the camera's own colors, closes the loop.
   var PALETTES = [
     { name: 'Camera', c: null },
     { name: 'Rothko', c: ['#8c1c13', '#e36414', '#5f0f40', '#f2a541'] },        // cadmium red, orange, maroon, ochre
@@ -162,6 +170,21 @@
     { name: 'Lagoon', c: ['#00c2a8', '#0077b6', '#90e0ef', '#f4a261'] },
     { name: 'Blossom', c: ['#ffafcc', '#bde0fe', '#cdb4db', '#ffc8dd'] }
   ];
+  // Psychedelic palettes (Palette slider): five colors each, read as a closed loop. Spectrum is the
+  // original look, every hue in turn.
+  var PSY = [
+    { name: 'Vapor', c: ['#ff71ce', '#01cdfe', '#05ffa1', '#b967ff', '#fffb96'] },
+    { name: 'Acid', c: ['#ff00a0', '#ffe600', '#00ff6a', '#00c8ff', '#7a00ff'] },
+    { name: 'Sunset', c: ['#ff3c78', '#ff8c42', '#ffd166', '#c44dff', '#5a2a82'] },
+    { name: 'Ultraviolet', c: ['#2b0aff', '#8f00ff', '#ff00e6', '#00e5ff', '#120033'] },
+    { name: 'Ocean', c: ['#03045e', '#0077b6', '#00b4d8', '#90e0ef', '#caf0f8'] },
+    { name: 'Infrared', c: ['#14000a', '#b3001b', '#ff5400', '#ffd000', '#ff8c00'] },
+    { name: 'Toxic', c: ['#0b3d0b', '#39ff14', '#ccff00', '#00ffc3', '#1f7a1f'] },
+    { name: 'Gold', c: ['#3d2b00', '#b8860b', '#ffd700', '#fff1b8', '#8a5a00'] },
+    { name: 'Spectrum', c: null }
+  ];
+  // The Watercolor palette a pinch has reached; kept for the session, so it survives leaving Wisp.
+  var wcIndex = 1;
   function hex(c) { return [parseInt(c.slice(1, 3), 16) / 255, parseInt(c.slice(3, 5), 16) / 255, parseInt(c.slice(5, 7), 16) / 255]; }
 
   function createWisp() {
@@ -237,7 +260,7 @@
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
-    var colorShift = 0, colorAcc = 0, lastColorT = null, shownPalette = null, paletteAt = -9, W = 0, H = 0, sw, sh, vel, act, map, pig, prs, div, curl, camTex, maskTex, mask, lastHands = null, prev = {}, lastT = null;
+    var colorShift = 0, pinchWas = {}, lastColorT = null, shownName = null, shownPalette = null, paletteAt = -9, W = 0, H = 0, sw, sh, vel, act, map, pig, prs, div, curl, camTex, maskTex, mask, lastHands = null, prev = {}, lastT = null;
     function alloc(w, h) {
       W = w; H = h;
       sw = Math.max(32, Math.round(w / 4)); sh = Math.max(32, Math.round(h / 4));
@@ -253,15 +276,17 @@
     // Hand bones as capsules on the velocity grid, rows bottom-up for GL. Each cell gets
     // x = activity to add (coverage × the bone's speed, 0.6 frame heights per second → full),
     // y, z = the bone's velocity in texels per second (y up), w = coverage (for Flow).
-    function raster(hands, details, dt) {
+    function raster(hands, details, dt, skip) {
       mask.fill(0);
       var bones = (Magi.tracking.connections && Magi.tracking.connections.hand) || [];
       var cell = W / sw, seen = {};
       hands.forEach(function (p, hi) {
         var key = (details[hi] && details[hi].key) || 'hand' + hi, last = prev[key];
         seen[key] = true;
+        // A hand in `skip` (a Watercolor fist) only vacuums: it adds no activity, drag or paint.
+        if (skip[key]) { prev[key] = null; return; }
         var vk = p.map(function (q, i) {
-          return last && dt > 0 ? [(q.x - last[i].x) / dt / cell, -(q.y - last[i].y) / dt / cell] : [0, 0];
+          return last && last[i] && dt > 0 ? [(q.x - last[i].x) / dt / cell, -(q.y - last[i].y) / dt / cell] : [0, 0];
         });
         prev[key] = p.map(function (q) { return { x: q.x, y: q.y }; });
         var palm = Math.hypot(p[MIDDLE_MCP].x - p[WRIST].x, p[MIDDLE_MCP].y - p[WRIST].y);
@@ -291,8 +316,11 @@
     return {
       animated: true,
       render: function (frame, out, params) {
-        // Watercolor has its own Trail, Flow and Swirl (different defaults from Smoke).
-        if (params.mode === 'watercolor') params = Object.assign({}, params, { trail: params.wtrail, flow: params.wflow, swirl: params.wswirl });
+        // Smoke and Watercolor have their own sliders (different defaults from Psychedelic's).
+        // Watercolor's activity always fades fast (Trail 0) and rises a little; Stay sets how long
+        // its paint lasts.
+        if (params.mode === 'watercolor') params = Object.assign({}, params, { trail: 0, flow: params.wflow, swirl: params.wswirl, rise: 30 });
+        else if (params.mode === 'smoke') params = Object.assign({}, params, { trail: params.strail, flow: params.sflow, swirl: params.sswirl, rise: params.srise });
         if (out.width !== frame.width || out.height !== frame.height) { out.width = frame.width; out.height = frame.height; }
         var ctx = out.getContext('2d');
         if (!ok) { frame.draw(ctx, frame.width, frame.height); frame.say('Wisp needs WebGL2, which this browser doesn’t offer.'); return; }
@@ -301,9 +329,12 @@
         var tracker = Magi.tracking.hands, hands = tracker.detect(frame), t = frame.time / 1000;
         var dt = lastT === null ? 1 / 60 : Math.max(1 / 120, Math.min(1 / 30, t - lastT));
         lastT = t;
+        var ixW = Magi.interaction.read(frame), wc = params.mode === 'watercolor';
+        var skip = {};
+        if (wc) ixW.hands.forEach(function (h) { if (h.fist) skip[h.id] = true; });
         // The hands' mask changes only with a new camera frame; motion is measured between them.
         if (hands !== lastHands) {
-          raster(hands, tracker.details(), lastHands && lastHands.t ? t - lastHands.t : 0);
+          raster(hands, tracker.details(), lastHands && lastHands.t ? t - lastHands.t : 0, skip);
           lastHands = hands; lastHands.t = t;
           gl.bindTexture(gl.TEXTURE_2D, maskTex);
           gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -316,22 +347,27 @@
 
         // Watercolor — Fist: a vacuum at each closed hand. Within 35% of the frame height the paint
         // (and the activity) is drawn into the fist by a point sink (see vacSink) and erased in its
-        // core, and the flow there is damped. Two fists, two vacuums. Pinch: shifts the palette, one
-        // palette a second per pinching hand (real elapsed time, since the fluid's own step is
-        // capped); the slider follows.
+        // core, and the flow there is damped; the fist itself paints nothing (see raster). Two
+        // fists, two vacuums. Pinch: the next palette, once per pinch (on the pinch's closing edge).
         // Smoke, Psychedelic — Pinch: the whole stirred picture is sucked back to normal (its offset
         // relaxes with a 0.12 s half-life) and the flow is damped. Psychedelic only — Fist: turns the
         // hue of the swirls, one turn every 2.6 s per closed hand. Smoke keeps the picture's colors.
-        var ixW = Magi.interaction.read(frame), wc = params.mode === 'watercolor';
         var fistN = ixW.hands.filter(function (h) { return h.fist; }).length, fists = wc ? ixW.hands.filter(function (h) { return h.fist; }).slice(0, 2) : [];
         var vacs = [0, 1].map(function (k) { var h = fists[k]; return h ? [h.center.x / W, 1 - h.center.y / H, 0.35] : [0, 0, 0]; });
         var pinching = ixW.hands.filter(function (h) { return h.pinched; }).length, sucking = !wc && pinching > 0;
         var realDt = lastColorT === null ? dt : Math.min(0.25, t - lastColorT);
         lastColorT = t;
-        if (wc && pinching) {
-          colorAcc += pinching * realDt * 100 / (PALETTES.length - 1);
-          if (Math.abs(colorAcc) >= 1) { var stepC = Math.trunc(colorAcc); colorAcc -= stepC; var nc = params.colors + stepC; if (nc > 100) nc = 1 + (nc - 101); frame.setParam('colors', nc); params = Object.assign({}, params, { colors: nc }); }
-        } else if (params.mode === 'psychedelic' && fistN) colorShift += fistN * realDt;
+        var nowPinch = {};
+        ixW.hands.forEach(function (h) {
+          nowPinch[h.id] = h.pinched;
+          if (wc && h.pinched && !pinchWas[h.id]) wcIndex = (wcIndex + 1) % PALETTES.length;
+        });
+        pinchWas = nowPinch;
+        if (params.mode === 'psychedelic' && fistN) colorShift += fistN * realDt;
+        // A palette's name shows for 2 s after it changes (or the mode opens).
+        var named = wc ? PALETTES[wcIndex] : params.mode === 'psychedelic' ? PSY[Math.max(0, Math.min(PSY.length - 1, Math.round(params.palette || 0)))] : null;
+        if (named !== shownName) { shownName = named; paletteAt = t; }
+        if (named && t - paletteAt < 2) { var hud = frame.hud; hud.save(); hud.fillStyle = wc && !params.dark ? '#111' : '#fff'; hud.font = '500 ' + Math.round(11 * frame.pxPerCss) + 'px ' + Magi.fx.MONO; hud.fillText(named.name.toUpperCase(), W * 0.04, H * 0.07); hud.restore(); }
         var vac = { vac0: vacs[0], vac1: vacs[1], aspect: W / H, vq: 0.25 };
         var vt = [1 / sw, 1 / sh], keep = Math.pow(2, -dt / (sucking ? 0.12 : 0.15 * Math.pow(2, params.trail / 20))), vkeep = Math.pow(2, -dt / 0.12);
         run('emit', { act: act.read, mask: maskTex }, act.write, vt); act.swap();
@@ -352,31 +388,25 @@
         run('advect', { vel: vel.read, src: act.read, velTexel: vt, dt: dt, keep: keep, vk: vkeep, vq: vac.vq, vac0: vac.vac0, vac1: vac.vac1, aspect: vac.aspect }, act.write, vt);
         act.swap();
         if (params.mode === 'watercolor') {
-          // Watercolor: deposit, carry with the flow, bleed, then paint on paper. The painting lasts
-          // (pigment half-life 2·2^(Trail/12) s). Watercolor has its own Trail, Flow and Swirl.
-          // Colors, 0–100, runs continuously through the palettes: 0 is the camera's own colors, and
-          // every other value blends the two palettes it falls between, so each step changes the
-          // colors. A fist vacuums the painting away around it (0.4 s half-life).
-          var colorPos = params.colors;
-          var pos = colorPos / 100 * (PALETTES.length - 1), lo = Math.floor(pos), fr = pos - lo, A0 = PALETTES[lo], A1 = PALETTES[Math.min(PALETTES.length - 1, lo + 1)];
-          var pt = [1 / pig.read.w, 1 / pig.read.h], entry = fr < 0.5 ? A0 : A1, pal = pos > 0 ? true : null;
-          // The palette's name shows for 2 s after it changes.
-          if (entry !== shownPalette) { shownPalette = entry; paletteAt = t; }
-          var ca = (A0.c || A1.c).map(hex), cb = (A1.c || A0.c).map(hex);
-          var cs = pal ? ca.map(function (c, k) { return [c[0] + (cb[k][0] - c[0]) * fr, c[1] + (cb[k][1] - c[1]) * fr, c[2] + (cb[k][2] - c[2]) * fr]; }) : [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+          // Watercolor: deposit, carry with the flow, bleed, then paint on paper. The paint fades with
+          // a half-life of 2^(Stay/12.5) s, 1 s at 0 to about 4 minutes at 99; at 100 it stays until
+          // vacuumed. Camera paints the camera's own colors.
+          var entry = PALETTES[wcIndex], pal = !!entry.c, pt = [1 / pig.read.w, 1 / pig.read.h];
+          var cs = pal ? entry.c.map(hex) : [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
           run('deposit', { pig: pig.read, mask: maskTex, cam: camTex, c0: cs[0], c1: cs[1], c2: cs[2], c3: cs[3], amount: dt * 2.5, t: t, useCam: pal ? 0 : 1 }, pig.write, pt);
           pig.swap();
-          var pkeep = Math.pow(2, -dt / (2 * Math.pow(2, params.trail / 12)));
+          var pkeep = params.stay >= 100 ? 1 : Math.pow(2, -dt / Math.pow(2, params.stay / 12.5));
           run('advect', { vel: vel.read, src: pig.read, velTexel: vt, dt: dt, keep: pkeep, vk: Math.pow(2, -dt / 0.1), vq: vac.vq, vac0: vac.vac0, vac1: vac.vac1, aspect: vac.aspect }, pig.write, pt);
           pig.swap();
           run('bleed', { pig: pig.read, k: 0.12 }, pig.write, pt);
           pig.swap();
-          if (t - paletteAt < 2) { var hud = frame.hud; hud.save(); hud.fillStyle = params.dark ? '#fff' : '#111'; hud.font = '500 ' + Math.round(11 * frame.pxPerCss) + 'px ' + Magi.fx.MONO; hud.fillText(entry.name.toUpperCase(), W * 0.04, H * 0.07); hud.restore(); }
           run('paint', { pig: pig.read, size: [pig.read.w, pig.read.h], edges: params.edges / 100 * 2.5, dark: params.dark ? 1 : 0 }, null, pt);
         } else {
           run('warp', { vel: vel.read, map: map.read, velTexel: vt, dt: dt, keep: keep, vk: vkeep, vq: vac.vq, vac0: vac.vac0, vac1: vac.vac1, aspect: vac.aspect }, map.write, [1 / map.read.w, 1 / map.read.h]);
           map.swap();
-          run('show', { cam: camTex, map: map.read, hue: params.mode === 'psychedelic' ? (colorShift * 2.4) % (Math.PI * 2) : 0, band: params.mode === 'psychedelic' ? 60 : 0 }, null, [1 / W, 1 / H]);
+          var psy = params.mode === 'psychedelic', pp = psy && named.c ? named.c.map(hex) : null;
+          run('show', { cam: camTex, map: map.read, hue: psy && !pp ? (colorShift * 2.4) % (Math.PI * 2) : 0, band: psy ? 60 : 0,
+            pal: pp ? 1 : 0, shift: colorShift / 2.6, q0: pp ? pp[0] : [0, 0, 0], q1: pp ? pp[1] : [0, 0, 0], q2: pp ? pp[2] : [0, 0, 0], q3: pp ? pp[3] : [0, 0, 0], q4: pp ? pp[4] : [0, 0, 0] }, null, [1 / W, 1 / H]);
         }
         ctx.drawImage(canvas, 0, 0);
 
@@ -390,7 +420,7 @@
           gl.clearColor(0, 0, 0, 0);
           gl.clear(gl.COLOR_BUFFER_BIT);
         });
-        prev = {}; lastHands = null; lastT = null;
+        prev = {}; lastHands = null; lastT = null; pinchWas = {};
       }
     };
   }
