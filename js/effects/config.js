@@ -2,7 +2,8 @@
 // Rendering code lives in each effect's file and registers itself in Magi.renderers.
 //
 // Parameter types: range (default; min, max, step), toggle (on/off, `hint` explains it),
-// text (free text from any keyboard). track: 'hue' draws a range as a color spectrum.
+// text (free text from any keyboard), choice (one of a few named `options`).
+// track: 'hue' draws a range as a color spectrum.
 window.Magi = window.Magi || {};
 Magi.renderers = Magi.renderers || {};
 
@@ -11,6 +12,9 @@ function range(id, label, min, max, def) {
 }
 function toggle(id, label, def, hint) {
   return { id: id, label: label, type: 'toggle', default: def, hint: hint };
+}
+function choice(id, label, options, def) {
+  return { id: id, label: label, type: 'choice', options: options, default: def };
 }
 var COLOR = { id: 'color', label: 'Color', min: 0, max: 100, step: 1, default: 0, track: 'hue' };
 
@@ -659,6 +663,10 @@ Magi.effectConfig = [
       { id: 'rgb', name: 'RGB' }
     ],
     params: [
+      choice('library', 'Library', [
+        { id: 'xkcd', name: 'xkcd' },
+        { id: 'codex', name: 'Codex' }
+      ], 'xkcd'),
       range('size', 'Size', 30, 200, 100),
       range('labels', 'Labels', 0, 100, 35),
       range('text', 'Text', 20, 100, 45),
@@ -1128,6 +1136,7 @@ Magi.effectGuides = {
     'Pinch with one hand: grabs the space; drag left–right to turn it about the vertical axis, up–down about the horizontal axis. Let go and it keeps turning, then slows. Pinching on a color selects it too.',
     'Open palm: zooms in, steadily, while you hold it open. Fist: zooms out.',
     'Swipe left or right: flings it into a spin. Tap the tile to change space (Lab, HSL, RGB).',
+    'Library: which colors fill the space. xkcd has 949 everyday names; Codex has skyoverflower’s own colors, with a lore name on the selected one.',
     'Labels, Text: how many names and how big. Spin: turning with no hand. Dim, Squares, Axes: background, color squares, axes.'
   ],
   siri: [

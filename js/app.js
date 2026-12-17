@@ -670,9 +670,11 @@
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12a6.5 6.5 0 1 0 2-4.7"/><path d="M5 4v4h4"/></svg></button>';
     head.firstChild.textContent = fx.name;
     head.lastChild.addEventListener('click', function () {
-      var mode = state.params[fx.id].mode;
+      var before = state.params[fx.id];
       state.params[fx.id] = Magi.defaultsFor(fx);
-      if (mode) state.params[fx.id].mode = mode; // reset adjusts sliders, not the chosen mode
+      // Reset adjusts sliders and switches, not the chosen mode or choices (like a color library).
+      if (before.mode) state.params[fx.id].mode = before.mode;
+      fx.params.forEach(function (p) { if (p.type === 'choice') state.params[fx.id][p.id] = before[p.id]; });
       resetRenderers();
       buildControls();
     });
@@ -683,6 +685,7 @@
       if (p.modes && p.modes.indexOf(mode) < 0) return;
       if (p.type === 'toggle') return controls.appendChild(toggleControl(fx, p));
       if (p.type === 'text') return controls.appendChild(textControl(fx, p));
+      if (p.type === 'choice') return controls.appendChild(choiceControl(fx, p));
       var id = 'param-' + fx.id + '-' + p.id;
       var wrap = document.createElement('div');
       wrap.className = 'control';
@@ -782,6 +785,39 @@
     show();
     sw.addEventListener('click', function () {
       state.params[fx.id][p.id] = !state.params[fx.id][p.id];
+      show();
+      dirty = true;
+    });
+    return wrap;
+  }
+
+  // One of a few named options, as a row of segments. The checked one is filled.
+  function choiceControl(fx, p) {
+    var wrap = document.createElement('div');
+    wrap.className = 'control';
+    wrap.innerHTML = '<span class="control-label"></span><div class="choice" role="radiogroup"></div>';
+    var label = wrap.firstChild, group = wrap.lastChild;
+    label.id = 'param-' + fx.id + '-' + p.id + '-label';
+    label.textContent = p.label;
+    group.setAttribute('aria-labelledby', label.id);
+    p.options.forEach(function (o) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.dataset.value = o.id;
+      b.textContent = o.name;
+      group.appendChild(b);
+    });
+    function show() {
+      Array.prototype.forEach.call(group.children, function (b) {
+        b.setAttribute('aria-checked', String(b.dataset.value === state.params[fx.id][p.id]));
+      });
+    }
+    show();
+    group.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b || b.dataset.value === state.params[fx.id][p.id]) return;
+      state.params[fx.id][p.id] = b.dataset.value;
       show();
       dirty = true;
     });
